@@ -735,3 +735,256 @@ export interface CollegeTransferRequest {
         activeDeviceId?: string | null;
     } | null;
 }
+
+// ---------------------------------------------------------------------------
+// Accounting exams (balance sheets and accounts, drag-and-drop)
+// ---------------------------------------------------------------------------
+
+// Any statement type key served by /accounting/getFormats (e.g. HORIZONTAL, TRADING).
+export type AccountingFormatKey = string;
+
+export type AccountingBoard = "GSEB" | "CBSE";
+
+// Partner column of a columnar statement such as Partners' Capital Accounts.
+export interface AccountingColumn {
+    key: string;
+    label: string;
+}
+
+export interface AccountingSection {
+    key: string;
+    label: string;
+    // Main head shown above a run of sub-heads (Schedule III only).
+    group?: string;
+    // Overrides the format's allowsDeduction for this head (e.g. Sales less Sales Returns in Final Accounts); absent on older servers.
+    allowsDeduction?: boolean;
+    // Every line under this head is added (ADD) or deducted (LESS), so no Add/Less toggle is shown; absent lets each line choose.
+    sign?: "ADD" | "LESS";
+    // Totals printed after this head: GROUP adds up its main head so far, SIDE the whole side so far (e.g. "(D) Operating Profit…").
+    runningTotals?: { label: string; scope: "GROUP" | "SIDE" }[];
+}
+
+export interface AccountingSide {
+    key: string;
+    label: string;
+    // Indian T-account wording before each line: "To" on the debit side, "By" on the credit side.
+    prefix?: "To" | "By";
+    // Name of the side's bottom line in place of "Total" (e.g. a working note's result); absent on older servers.
+    totalLabel?: string;
+    sections: AccountingSection[];
+}
+
+// One statement inside a multi-statement question, e.g. the Trading A/c within Final Accounts.
+export interface AccountingStatement {
+    key: string;
+    label: string;
+    layout?: "SIDE_BY_SIDE" | "VERTICAL";
+    sides: AccountingSide[];
+}
+
+export interface AccountingFormat {
+    key: AccountingFormatKey;
+    label: string;
+    // Compact name for badges; optional so an older server response still renders.
+    shortLabel?: string;
+    // CASH_FLOW balances against closing cash; COMPUTATION is a one-column working note that ends in a result instead of balancing.
+    kind?: "BALANCE_SHEET" | "ACCOUNT" | "FINAL_ACCOUNTS" | "CASH_FLOW" | "COMPUTATION";
+    // SIDE_BY_SIDE puts the two sides next to each other on wide screens; VERTICAL stacks them.
+    layout?: "SIDE_BY_SIDE" | "VERTICAL";
+    boards?: AccountingBoard[];
+    // Present only on columnar statements, e.g. 2–6 partners.
+    columns?: { min: number; max: number; noun: string };
+    // False when no line may be marked "Less" (Final Accounts without adjustments).
+    allowsDeduction?: boolean;
+    // Present only on multi-statement types; their sides live here and the top-level sides are empty.
+    statements?: AccountingStatement[];
+    // Pool entries never offered for this type, matched by name case-insensitively; absent offers the whole pool.
+    excludedEntries?: string[];
+    // True shows negative amounts (outflows, deductions, a net loss) in red brackets, as printed in Cash Flow Statements.
+    negativesInBrackets?: boolean;
+    // TYPED: students type each particular's name and amount and the totals, with no entry pool; absent means drag and drop.
+    answerMode?: "TYPED";
+    // True lets the admin add an optional two-column table of given figures to a question (Cash Flow types).
+    givenTable?: boolean;
+    sides: AccountingSide[];
+}
+
+// Optional table of given figures under a question's problem, e.g. closing and opening balances.
+export interface AccountingGivenTable {
+    firstHeading: string;
+    secondHeading: string;
+    // A null or zero amount is shown as '-'.
+    rows: { particular: string; first: number | null; second: number | null }[];
+    // Additional information shown under the table; null when there is none.
+    note: string | null;
+}
+
+export interface LedgerEntry {
+    id: string;
+    board?: AccountingBoard;
+    name: string;
+    category?: string | null;
+    createdAt?: string;
+    usedInQuestions?: number;
+}
+
+export interface AccountingAnswerKeyRow {
+    entryId: string;
+    entryName?: string;
+    sectionKey: string;
+    amount: number;
+    isDeduction: boolean;
+    // Partner column of a columnar statement; omitted or '' for single-column ones.
+    columnKey?: string;
+}
+
+export interface AccountingQuestion {
+    id: string;
+    board: string;
+    standard: string;
+    title: string;
+    problem?: string;
+    format: AccountingFormatKey;
+    columns?: AccountingColumn[] | null;
+    // Absent or null when the question has no table of given figures.
+    givenTable?: AccountingGivenTable | null;
+    timeLimitMinutes?: number | null;
+    isPublished: boolean;
+    createdAt?: string;
+    entryCount: number;
+    subject?: { id: string; subname: string };
+    chapter?: { id: string; name: string };
+    answerKey?: AccountingAnswerKeyRow[];
+}
+
+export interface AccountingQuestionPayload {
+    board: string;
+    standard: string;
+    subjectId: string;
+    chapterId: string;
+    title: string;
+    problem: string;
+    format: AccountingFormatKey;
+    // Sent only for columnar statements on create; null clears them on update.
+    columns?: AccountingColumn[] | null;
+    // Sent on create only when there is a table; null removes it on update.
+    givenTable?: AccountingGivenTable | null;
+    timeLimitMinutes?: number | null;
+    isPublished: boolean;
+    answerKey: Omit<AccountingAnswerKeyRow, "entryName">[];
+}
+
+export interface GetAccountingListPayload {
+    page: number;
+    limit: number;
+    search?: string;
+    board?: string;
+    standard?: string;
+    subject?: string;
+    chapter?: string;
+}
+
+export interface AccountingChapterQuestion {
+    id: string;
+    title: string;
+    format: AccountingFormatKey;
+    timeLimitMinutes?: number | null;
+}
+
+export interface AccountingAttemptSession {
+    attemptId: string;
+    startedAt: string;
+    question: {
+        id: string;
+        title: string;
+        problem: string;
+        format: AccountingFormatKey;
+        // Partner columns of a columnar statement; null or absent for one amount per line.
+        columns?: AccountingColumn[] | null;
+        // Table of given figures shown under the problem; null or absent when there is none.
+        givenTable?: AccountingGivenTable | null;
+        timeLimitMinutes?: number | null;
+        subject?: { subname: string };
+        chapter?: { name: string };
+    };
+    formatDefinition: AccountingFormat;
+    // Entry pool — names only, so nothing on a card hints at the answer.
+    pool: { id: string; name: string }[];
+}
+
+export interface AccountingPlacement {
+    entryId: string;
+    sectionKey: string;
+    amount: number;
+    isDeduction: boolean;
+    // Partner column of a columnar statement; omitted for single-column ones.
+    columnKey?: string;
+}
+
+export interface AccountingGradedItem {
+    entryId: string;
+    name: string;
+    // Partner column of a columnar statement; '' or absent for single-column ones.
+    columnKey?: string;
+    // Statement within a multi-statement question; '' or absent for single-statement ones.
+    statementKey?: string;
+    status: "CORRECT" | "WRONG" | "MISSED";
+    reason?: "NOT_IN_ANSWER" | "WRONG_SECTION" | "WRONG_AMOUNT" | "WRONG_SIGN";
+    placed: Omit<AccountingPlacement, "entryId" | "columnKey"> | null;
+    expected: Omit<AccountingPlacement, "entryId" | "columnKey"> | null;
+    // Typed answers only: the row's id ("typed-<n>", or a total's key), the student's own wording, and whether it is a typed total.
+    lineId?: string;
+    typedName?: string;
+    isTotal?: boolean;
+}
+
+// One row a student typed in a typed answer (the working note); a negative amount is a net loss.
+export interface AccountingTypedLine {
+    sectionKey: string;
+    name: string;
+    amount: number;
+}
+
+// One total a student typed, keyed "<section>#<index>" for a running total or "side:<side>" for a side's bottom line.
+export interface AccountingTypedTotal {
+    key: string;
+    amount: number;
+}
+
+export interface AccountingResult {
+    attemptId: string;
+    questionId: string;
+    title: string;
+    format: AccountingFormatKey;
+    submittedAt: string;
+    correctCount: number;
+    wrongCount: number;
+    missedCount: number;
+    totalEntries: number;
+    marks: number;
+    scorePercent: number;
+    totals: { submitted: Record<string, number>; expected: Record<string, number> };
+    items: AccountingGradedItem[];
+    formatDefinition: AccountingFormat | null;
+    // Present only on columnar results: the partner columns and each partner's side totals.
+    columns?: AccountingColumn[];
+    columnTotals?: Record<string, { submitted: Record<string, number>; expected: Record<string, number> }>;
+    // Present only on multi-statement results: each statement's side totals.
+    statementTotals?: Record<string, { submitted: Record<string, number>; expected: Record<string, number> }>;
+}
+
+export interface AccountingAttemptSummary {
+    id: string;
+    title: string;
+    format: AccountingFormatKey;
+    subject?: string;
+    chapter?: string;
+    correctCount: number;
+    wrongCount: number;
+    missedCount: number;
+    totalEntries: number;
+    marks: number;
+    scorePercent: number;
+    startedAt: string;
+    submittedAt: string;
+}
