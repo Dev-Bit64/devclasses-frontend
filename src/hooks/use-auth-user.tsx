@@ -1,4 +1,5 @@
 import * as React from "react";
+import { isAccessTokenValid } from "../utils/session";
 
 interface StoredUser {
   id?: string;
@@ -18,8 +19,8 @@ export function useAuthUser() {
 
   React.useEffect(() => {
     const read = () => {
-      const token = localStorage.getItem("accessToken");
-      if (!token) {
+      // An expired token counts as signed out, so the landing CTAs offer "Log in" rather than the dashboard.
+      if (!isAccessTokenValid()) {
         setUser(null);
         setIsAuthenticated(false);
         return;
