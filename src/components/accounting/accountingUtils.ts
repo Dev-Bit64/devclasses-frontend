@@ -8,6 +8,7 @@ import type {
     AccountingTypedLine,
     AccountingTypedTotal,
 } from "../../interfaces/interfaces";
+import { isAdmin } from "../../utils/session";
 
 // Anything with sides to total: a single-statement format or one statement of Final Accounts.
 type SideHolder = { sides: AccountingSide[] };
@@ -197,6 +198,9 @@ export const getRunningTotals = (side: AccountingSide, lines: { sectionKey: stri
 // Indian date (dd/mm/yyyy) and date-time, whatever the browser's locale.
 export const formatDate = (value: string | Date) => new Date(value).toLocaleDateString("en-IN");
 export const formatDateTime = (value: string | Date) => new Date(value).toLocaleString("en-IN");
+
+// Where "pick another question" leads: admins came in through Preview on the question list, students through their test list.
+export const getAccountingListPath = () => (isAdmin() ? "/accounting-questions" : "/accounting-test-details");
 
 // Up to 12 whole digits and 2 decimals — mirrors the server's DECIMAL(14,2) column.
 export const AMOUNT_PATTERN = /^\d{0,12}(\.\d{0,2})?$/;

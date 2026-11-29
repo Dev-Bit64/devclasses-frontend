@@ -19,6 +19,7 @@ import {
     formatAmount,
     formatDateTime,
     formatSignedAmount,
+    getAccountingListPath,
     getRunningTotals,
     getSectionLabels,
     getStatements,
@@ -67,7 +68,8 @@ const AccountingResultPage: React.FC = () => {
                     icon={CircleSlash}
                     title="Result not available"
                     description="This accounting result could not be found."
-                    action={<Button onClick={() => navigate('/accounting-test-details')}>Back to Accounting Tests</Button>}
+                    // Admins return to the question list they previewed from; students to their test list.
+                    action={<Button onClick={() => navigate(getAccountingListPath())}>Back to Accounting Tests</Button>}
                 />
             </PageShell>
         );
@@ -341,7 +343,8 @@ const AccountingResultPage: React.FC = () => {
             </Tabs>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-                <Button onClick={() => navigate('/accounting-test-details')}>
+                {/* Admins return to the question list they previewed from; students to their test list. */}
+                <Button onClick={() => navigate(getAccountingListPath())}>
                     <RotateCcw aria-hidden="true" />
                     Try another question
                 </Button>

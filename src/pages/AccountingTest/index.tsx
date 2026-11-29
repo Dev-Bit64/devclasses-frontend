@@ -12,6 +12,7 @@ import { GivenFiguresTable } from '../../components/accounting/GivenFiguresTable
 import {
     countIncompleteTyping,
     createTypedSheet,
+    getAccountingListPath,
     isTypedAnswer,
     parseAmount,
     toTypedAnswer,
@@ -129,7 +130,8 @@ const AccountingTestPage: React.FC = () => {
                     icon={Calculator}
                     title="No active accounting test"
                     description="Choose a balance sheet or account question to begin."
-                    action={<Button onClick={() => navigate('/accounting-test-details')}>Choose a Question</Button>}
+                    // Admins return to the question list they previewed from; students to their test list.
+                    action={<Button onClick={() => navigate(getAccountingListPath())}>Choose a Question</Button>}
                 />
             </PageShell>
         );
