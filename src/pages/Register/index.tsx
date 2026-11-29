@@ -3,13 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { RegisterForm } from "../../components/auth/RegisterForm";
 import SEO from "../../components/SEO/SEO";
+import { isAccessTokenValid } from "../../utils/session";
 
 const RegisterPage = () => {
   const navigate = useNavigate();
 
-  // Signed-in users are sent straight to the dashboard.
+  // Signed-in users are sent straight to the dashboard; an expired token does not count.
   React.useEffect(() => {
-    if (localStorage.getItem("accessToken")) navigate("/dashboard", { replace: true });
+    if (isAccessTokenValid()) navigate("/dashboard", { replace: true });
   }, [navigate]);
 
   React.useEffect(() => {

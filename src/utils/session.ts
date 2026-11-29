@@ -31,3 +31,22 @@ export const isAdmin = (): boolean => getStoredUser()?.role === "ADMIN";
 
 /** True when an access token is present. Does not validate the token. */
 export const hasAccessToken = (): boolean => Boolean(localStorage.getItem("accessToken"));
+
+/**
+ * True when the stored access token is present and its `exp` claim is still in the future.
+ * Reads the JWT payload only — the signature is not checked, so the server stays the authority.
+ */
+export const isAccessTokenValid = (): boolean => {
+  const token = localStorage.getItem("accessToken");
+  if (!token) return false;
+  try {
+    // JWT payload is the second segment, base64url-encoded.
+    const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64));
+    // `exp` is in seconds since the epoch; a token without it is treated as invalid.
+    return typeof payload?.exp === "number" && payload.exp * 1000 > Date.now();
+  } catch {
+    // Malformed token (wrong segment count, bad base64 or bad JSON).
+    return false;
+  }
+};

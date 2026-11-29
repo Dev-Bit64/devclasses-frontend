@@ -3,6 +3,8 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { capitalizeFirstLetter } from "../../../utils/common";
 import { useEffect } from "react";
+import { isAccessTokenValid } from "../../../utils/session";
+import { clearAuthData } from "../../../utils/auth";
 
 export const AuthLayout = () => {
     // const dispatch = useDispatch<AppDispatch>();
@@ -13,7 +15,8 @@ export const AuthLayout = () => {
     // // To change the title.
     const { pathname } = useLocation();
     useEffect(() => {
-        const token = localStorage.getItem("accessToken");
+        // A missing or expired token both mean the session is over.
+        const hasValidSession = isAccessTokenValid();
         const check = window.location.pathname.split("/").reverse();
         const url = check.filter(
             (item: any) =>
@@ -43,7 +46,9 @@ export const AuthLayout = () => {
         } else {
             document.title = `Dashboard | Dev Classes`;
         }
-        if (!token) {
+        if (!hasValidSession) {
+            // Drop a stale token so the rest of the app also treats the user as signed out.
+            clearAuthData();
             // Redirect to landing page if user is not logged in and attempts protected routes
             if (window.location.pathname !== "/") {
                 navigate("/");

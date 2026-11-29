@@ -4,15 +4,16 @@ import { AuthLayout } from "../../components/auth/AuthLayout";
 import { LoginForm } from "../../components/auth/LoginForm";
 import { ForgotPasswordForm } from "../../components/auth/ForgotPasswordForm";
 import SEO from "../../components/SEO/SEO";
+import { isAccessTokenValid } from "../../utils/session";
 
 /** Login page. Forgot-password is an inline mode rather than a separate route, as before. */
 const LoginPage = () => {
   const [mode, setMode] = React.useState<"login" | "forgot">("login");
   const navigate = useNavigate();
 
-  // Signed-in users have no reason to sit on the login screen.
+  // Signed-in users have no reason to sit on the login screen; an expired token does not count.
   React.useEffect(() => {
-    if (localStorage.getItem("accessToken")) navigate("/dashboard", { replace: true });
+    if (isAccessTokenValid()) navigate("/dashboard", { replace: true });
   }, [navigate]);
 
   React.useEffect(() => {
