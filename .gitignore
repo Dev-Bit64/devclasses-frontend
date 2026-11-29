@@ -22,6 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.env
+.env.*
 *.sw?
 
 # Build artefacts
